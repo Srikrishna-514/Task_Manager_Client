@@ -1,9 +1,10 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
 import API from "../Components/axios";
 
-const Login = () => {
+const Login = ({ setUser }) => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -31,23 +32,41 @@ const Login = () => {
 
     try {
       const response = await API.post("/auth/login", formData);
+      const user = response.data?.info;
+      const accessToken = response.data?.accessToken;
+
+      if (
+        !user ||
+        !["manager", "employee"].includes(user.role) ||
+        !accessToken
+      ) {
+        toast.error("Login response is missing valid account details.");
+        return;
+      }
 
       console.log("Login Response:", response.data);
 
-      toast.success(response.data.message || "Login successful!");
+      sessionStorage.setItem("taskManagerUser", JSON.stringify(user));
+      sessionStorage.setItem("taskManagerToken", accessToken);
+      setUser(user);
+
+      toast.success(response.data.msg || "Login successful!");
 
       setFormData({
         email: "",
         password: "",
       });
 
-      // JWT token handling will be added
-      // after verifying your backend response.
+      navigate(user.role === "manager" ? "/manager" : "/employee", {
+        replace: true,
+      });
     } catch (err) {
       console.error("Login Error:", err.response?.data || err.message);
 
       toast.error(
-        err.response?.data?.message || "Login failed. Please try again.",
+        err.response?.data?.msg ||
+          err.response?.data?.message ||
+          "Login failed. Please try again.",
       );
     } finally {
       setLoading(false);

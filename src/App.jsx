@@ -9,7 +9,13 @@ import ManagerDashboard from "./Pages/ManagerDashboard";
 import NotFound from "./Pages/NotFound";
 import "./App.css";
 const App = () => {
-  const [user, setUser] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem("taskManagerUser") || "null");
+    } catch {
+      return null;
+    }
+  });
   return (
     <>
       <ToastContainer position="top-right" />
